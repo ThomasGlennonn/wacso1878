@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cookie Clicker with Tabs & Random Multipliers</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f0e68c;
+    text-align: center;
+    padding: 20px;
+  }
+  #cookie {
+    font-size: 140px;
+    cursor: pointer;
+    user-select: none;
+    margin: 20px auto;
+    display: inline-block;
+    transition: transform 0.1s;
+  }
+  #cookie:active {
+    transform: scale(0.95);
+  }
+  #count {
+    font-size: 2em;
+    margin: 15px 0 25px 0;
+  }
+  #tabs {
+    margin: 20px auto;
+    max-width: 600px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+  .tab-button {
+    padding: 8px 16px;
+    cursor: pointer;
+    background: #fff8dc;
+    border: 2px solid #aaa;
+    border-radius: 6px;
+    font-weight: bold;
+    user-select: none;
+  }
+  .tab-button.active {
+    background: #d2b48c;
+    border-color: #805000;
+  }
+  #upgrades-container {
+    max-width: 620px;
+    margin: 0 auto;
+    background: #fff8dc;
+    border: 2px solid #d2b48c;
+    border-radius: 8px;
+    padding: 15px;
+    min-height: 300px;
+    overflow-y: auto;
+  }
+  .upgrade {
+    border-bottom: 1px solid #cfc29c;
+    padding: 8px 0;
+    text-align: left;
+    overflow: hidden;
+  }
+  .upgrade:last-child {
+    border-bottom: none;
+  }
+  .upgrade button {
+    float: right;
+    background: #d2b48c;
+    border: 1px solid #b08c00;
+    border-radius: 4px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  .upgrade button:disabled {
+    background: #eee8d5;
+    cursor: not-allowed;
+  }
+  .clear {
+    clear: both;
+  }
+  #resetBtn {
+    margin-top: 25px;
+    padding: 10px 20px;
+    font-size: 1em;
+    cursor: pointer;
+    border-radius: 6px;
+    border: none;
+    background: #e07b7b;
+    color: white;
+  }
+  #multiplier-message {
+    font-size: 1.2em;
+    margin-top: 10px;
+    height: 24px;
+    color: #805000;
+    font-weight: bold;
+    min-height: 28px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Cookie Clicker with Tabs & Random Multipliers</h1>
+
+<div id="cookie" title="Click me!">🍪</div>
+
+<div id="count">Cookies: 0</div>
+<div id="multiplier-message"></div>
+
+<div id="tabs">
+  <div class="tab-button active" data-tab="buildings">Buildings</div>
+  <div class="tab-button" data-tab="magic">Magic</div>
+  <div class="tab-button" data-tab="tech">Tech</div>
+  <div class="tab-button" data-tab="multipliers">Multipliers</div>
+</div>
+
+<div id="upgrades-container"></div>
+
+<button id="resetBtn">Reset Game</button>
+
+<script>
+  // Data for upgrades categorized by tabs
+  const upgradesData = {
+    buildings: [
+      { id: 'autoClicker', name: 'Auto Clicker', baseCost: 10, costMultiplier: 1.15, cps: 1 },
+      { id: 'grandma', name: 'Grandma', baseCost: 100, costMultiplier: 1.15, cps: 5 },
+      { id: 'farm', name: 'Farm', baseCost: 500, costMultiplier: 1.15, cps: 20 },
+      { id: 'factory', name: 'Factory', baseCost: 2000, costMultiplier: 1.15, cps: 100 },
+      { id: 'mine', name: 'Mine', baseCost: 10000, costMultiplier: 1.15, cps: 500 },
+      { id: 'laboratory', name: 'Laboratory', baseCost: 40000, costMultiplier: 1.15, cps: 2000 },
+      { id: 'portal', name: 'Portal', baseCost: 160000, costMultiplier: 1.15, cps: 8000 },
+      { id: 'timeMachine', name: 'Time Machine', baseCost: 640000, costMultiplier: 1.15, cps: 32000 },
+      { id: 'antimatter', name: 'Antimatter Condenser', baseCost: 2560000, costMultiplier: 1.15, cps: 128000 },
+      { id: 'prism', name: 'Prism', baseCost: 10240000, costMultiplier: 1.15, cps: 512000 }
+    ],
+    magic: [
+      { id: 'chancemaker', name: 'Chancemaker', baseCost: 40000000, costMultiplier: 1.15, cps: 2000000 },
+      { id: 'fractalEngine', name: 'Fractal Engine', baseCost: 160000000, costMultiplier: 1.15, cps: 8000000 },
+      { id: 'jsConsole', name: 'Javascript Console', baseCost: 640000000, costMultiplier: 1.15, cps: 32000000 },
+      { id: 'quantumCPU', name: 'Quantum CPU', baseCost: 2560000000, costMultiplier: 1.15, cps: 128000000 },
+      { id: 'spaceStation', name: 'Space Station', baseCost: 10240000000, costMultiplier: 1.15, cps: 512000000 },
+      { id: 'galaxyForge', name: 'Galaxy Forge', baseCost: 40960000000, costMultiplier: 1.15, cps: 2048000000 },
+      { id: 'nebulaComplex', name: 'Nebula Complex', baseCost: 163840000000, costMultiplier: 1.15, cps: 8192000000 }
+    ],
+    tech: [
+      { id: 'solarArray', name: 'Solar Array', baseCost: 655360000000, costMultiplier: 1.15, cps: 32768000000 },
+      { id: 'darkMatterMine', name: 'Dark Matter Mine', baseCost: 2621440000000, costMultiplier: 1.15, cps: 131072000000 },
+      { id: 'wormholeGenerator', name: 'Wormhole Generator', baseCost: 10485760000000, costMultiplier: 1.15, cps: 524288000000 },
+      { id: 'blackHole', name: 'Black Hole', baseCost: 41943040000000, costMultiplier: 1.15, cps: 2097152000000 },
+      { id: 'quantumReactor', name: 'Quantum Reactor', baseCost: 167772160000000, costMultiplier: 1.15, cps: 8388608000000 },
+      { id: 'darkEnergyCollector', name: 'Dark Energy Collector', baseCost: 671088640000000, costMultiplier: 1.15, cps: 33554432000000 },
+      { id: 'multiverseHub', name: 'Multiverse Hub', baseCost: 2684354560000000, costMultiplier: 1.15, cps: 134217728000000 }
+    ],
+    multipliers: [
+      { id: 'multiplier1', name: 'Click Multiplier x2', baseCost: 50, costMultiplier: 2, cps: 0 },
+      { id: 'multiplier2', name: 'Click Multiplier x3', baseCost: 1000, costMultiplier: 3, cps: 0 },
+      { id: 'multiplier3', name: 'Click Multiplier x4', baseCost: 50000, costMultiplier: 4, cps: 0 }
+    ]
+  };
+
+  let cookies = 0;
+  let cps = 0;
+  let clickMultiplier = 1;
+
+  // Store purchase counts and current costs per upgrade id
+  const upgradesState = {};
+
+  const cookieEl = document.getElementById('cookie');
+  const countEl = document.getElementById('count');
+  const tabs = document.querySelectorAll('.tab-button');
+  const upgradesContainer = document.getElementById('upgrades-container');
+  const resetBtn = document.getElementById('resetBtn');
+  const multiplierMsg = document.getElementById('multiplier-message');
+
+  // Save and load keys
+  const SAVE_KEY = 'cookieClickerSave_v3';
+
+  // Initialize upgrades state (counts and costs)
+  function initUpgradesState() {
+    for (const category in upgradesData) {
+      upgradesData[category].forEach(upg => {
+        // Load saved count and cost if exist
+        const saved = savedData?.upgrades?.[upg.id];
+        upgradesState[upg.id] = {
+          count: saved?.count || 0,
+          cost: saved?.cost || upg.baseCost
+        };
+      });
+    }
+  }
+
+  // Update total cps from upgrades
+  function calculateCPS() {
+    let totalCPS = 0;
+    for (const category in upgradesData) {
+      upgradesData[category].forEach(upg => {
+        const state = upgradesState[upg.id];
+        if (state) totalCPS += upg.cps * state.count;
+      });
+    }
+    return totalCPS;
+  }
+
+  // Update display of cookie count and cps
+  function updateDisplay() {
+    countEl.textContent = `Cookies: ${Math.floor(cookies).toLocaleString()}`;
+    cps = calculateCPS();
+  }
+
+  // Render upgrades for a specific tab/category
+  function renderUpgrades(category) {
+    upgradesContainer.innerHTML = '';
+    upgradesData[category].forEach(upg => {
+      const state = upgradesState[upg.id];
+      const affordable = cookies >= state.cost;
+      const owned = state.count;
+
+      const upgradeDiv = document.createElement('div');
+      upgradeDiv.className = 'upgrade';
+
+      const costDisplay = state.cost >= 1e9
+        ? (state.cost / 1e9).toFixed(2) + 'B'
+        : state.cost >= 1e6
+          ? (state.cost / 1e6).toFixed(2) + 'M'
+          : state.cost >= 1e3
+            ? (state.cost / 1e3).toFixed(1) + 'K'
+            : Math.floor(state.cost);
+
+      upgradeDiv.innerHTML = `
+        <strong>${upg.name}</strong> 
+        (${upg.cps > 0 ? upg.cps.toLocaleString() + ' CPS' : 'Click Multiplier'})<br>
+        Owned: <span id="${upg.id}-count">${owned}</span>
+        <button id="${upg.id}-buy" ${affordable ? '' : 'disabled'}>
+          Buy (Cost: ${costDisplay})
+        </button>
+      `;
+
+      upgradesContainer.appendChild(upgradeDiv);
+
+      // Add button click handler
+      document.getElementById(`${upg.id}-buy`).onclick = () => {
+        buyUpgrade(upg);
+      };
+    });
+  }
+
+  // Buy upgrade logic
+  function buyUpgrade(upg) {
+    const state = upgradesState[upg.id];
+    if (cookies >= state.cost) {
+      cookies -= state.cost;
+      state.count++;
+      // Increase cost for next purchase
+      state.cost *= upg.costMultiplier;
+      // Round cost to avoid decimals
+      state.cost = Math.ceil(state.cost);
+
+      // If it's a multiplier upgrade, increase click multiplier
+      if (upg.cps === 0) {
+        clickMultiplier *= parseInt(upg.name.match(/\d+/)) || 2;
+      }
+      updateDisplay();
+      renderUpgrades(currentTab);
+      saveGame();
+    }
+  }
+
+  // Handle tab switching
+  let currentTab = 'buildings';
+  tabs.forEach(tab => {
+    tab.onclick = () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentTab = tab.dataset.tab;
+      renderUpgrades(currentTab);
+    };
+  });
+
+  // Click cookie — with random double/triple chance
+  cookieEl.onclick = () => {
+    // base click gain
+    let gain = 1 * clickMultiplier;
+
+    // Random chance for double or triple bonus (5% double, 2% triple)
+    const rand = Math.random();
+    if (rand < 0.02) {
+      gain *= 3;
+      showMultiplierMessage('Triple Click! +3x 🍪');
+    } else if (rand < 0.07) {
+      gain *= 2;
+      showMultiplierMessage('Double Click! +2x 🍪');
+    } else {
+      showMultiplierMessage('');
+    }
+
+    cookies += gain;
+    updateDisplay();
+    saveGame();
+  };
+
+  // Show multiplier message briefly
+  let msgTimeout;
+  function showMultiplierMessage(msg) {
+    clearTimeout(msgTimeout);
+    multiplierMsg.textContent = msg;
+    if (msg) {
+      msgTimeout = setTimeout(() => {
+        multiplierMsg.textContent = '';
+      }, 1200);
+    }
+  }
+
+  // Add cookies automatically each second
+  setInterval(() => {
+    cookies += cps;
+    updateDisplay();
+    saveGame();
+  }, 1000);
+
+  // Save/load game
+  function saveGame() {
+    const saveData = {
+      cookies,
+      clickMultiplier,
+      upgrades: {}
+    };
+    for (const id in upgradesState) {
+      saveData.upgrades[id] = {
+        count: upgradesState[id].count,
+        cost: upgradesState[id].cost
+      };
+    }
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  }
+
+  let savedData = null;
+  function loadGame() {
+    const savedStr = localStorage.getItem(SAVE_KEY);
+    if (savedStr) {
+      savedData = JSON.parse(savedStr);
+      cookies = savedData.cookies || 0;
+      clickMultiplier = savedData.clickMultiplier || 1;
+    }
+  }
+
+  // Reset game
+  resetBtn.onclick = () => {
+    if (confirm('Are you sure you want to reset your game?')) {
+      cookies = 0;
+      clickMultiplier = 1;
+      for (const id in upgradesState) {
+        upgradesState[id].count = 0;
+        upgradesState[id].cost = upgradesData.buildings.find(u => u.id === id)?.baseCost
+          || upgradesData.magic.find(u => u.id === id)?.baseCost
+          || upgradesData.tech.find(u => u.id === id)?.baseCost
+          || upgradesData.multipliers.find(u => u.id === id)?.baseCost
+          || 10;
+      }
+      saveGame();
+      updateDisplay();
+      renderUpgrades(currentTab);
+    }
+  };
+
+  // Initialize game
+  function init() {
+    loadGame();
+    initUpgradesState();
+    updateDisplay();
+    renderUpgrades(currentTab);
+  }
+
+  init();
+
+</script>
+
+</body>
+</html>
